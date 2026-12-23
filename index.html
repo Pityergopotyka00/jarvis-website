@@ -18,6 +18,8 @@
 .voice-error.show{display:grid!important}
 .voice-error>div:last-child{width:min(480px,100%);padding:34px 26px;text-align:center;border:1px solid rgba(255,117,139,.6);border-radius:24px;background:linear-gradient(145deg,#321b30,#151223);box-shadow:0 25px 100px #000}
 .voice-error .error-mark{width:64px;height:64px;margin:0 auto 18px;display:grid;place-items:center;border:1px solid #ff879d;border-radius:50%;font-size:28px;color:#ff879d;box-shadow:0 0 30px #ff416655}
+.voice-error.show{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;padding:24px!important;background:rgba(1,5,12,.97)!important;z-index:99999!important}
+body:has(#voiceError.show){overflow:hidden!important}
 .voice-error strong{display:block;margin-bottom:10px;color:#ffdce2;font-size:21px}.voice-error span{color:#d2aeb9;font-size:13px;line-height:1.55}.voice-error button{margin-top:22px;padding:12px 18px;font-size:12px}
 </style>
 </head>
@@ -38,7 +40,7 @@ function titleFor(text){const clean=text.replace(/\s+/g,' ').trim();return clean
 function renderRecent(){const list=$('recentList');list.replaceChildren();if(!recentChats.length){const empty=document.createElement('div');empty.className='empty-recent';empty.textContent='Még nincsenek mentett beszélgetések.';list.appendChild(empty);return}recentChats.slice(0,20).forEach(chat=>{const row=document.createElement('div');row.className='recent-row';const b=document.createElement('button');b.className='recent-item'+(chat.id===conversationId?' active':'');b.textContent=chat.title;b.title=chat.title;b.addEventListener('click',()=>openChat(chat.id));const rename=document.createElement('button');rename.className='recent-action';rename.title='Átnevezés';rename.textContent='✎';rename.addEventListener('click',()=>renameChat(chat.id));const remove=document.createElement('button');remove.className='recent-action recent-delete';remove.title='Törlés';remove.textContent='×';remove.addEventListener('click',()=>deleteChat(chat.id));row.append(b,rename,remove);list.appendChild(row)})}
 function enterJarvisFullscreen(){const root=document.documentElement;if(!document.fullscreenElement&&root.requestFullscreen)root.requestFullscreen().catch(()=>{})}
 function leaveJarvisFullscreen(){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}
-function showVoiceError(){ $('voiceError').classList.add('show');$('ttsStatus').textContent='NINCS LETÖLTVE';enterJarvisFullscreen() }
+function showVoiceError(){ $('voiceError').classList.add('show');$('ttsStatus').textContent='NINCS LETÖLTVE' }
 function hideVoiceError(){$('voiceError').classList.remove('show')}
 async function getPiper(){if(piperApi)return piperApi;if(!piperLoading)piperLoading=import(PIPER_MODULE).then(mod=>{piperApi=mod.default||mod;return piperApi});return piperLoading}
 function setDownloadProgress(progress){const loaded=Number(progress?.loaded||0),total=Number(progress?.total||0);const percent=total?Math.min(100,Math.round(loaded/total*100)):0;$('voiceProgress').hidden=false;$('voicePercent').hidden=false;$('voiceProgress').querySelector('i').style.width=percent+'%';$('voicePercent').textContent=percent+'%';$('voiceText').textContent='A JARVIS hangmodell letöltése folyamatban...'}
