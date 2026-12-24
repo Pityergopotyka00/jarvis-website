@@ -235,6 +235,9 @@ $('mic').disabled=!SpeechRecognition;if(SpeechRecognition){recognition=new Speec
 .sidebar-account{display:flex;align-items:center;gap:10px;margin-top:18px;padding:12px 8px;border-top:1px solid rgba(126,211,255,.13);cursor:pointer}.sidebar-account-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;border:1px solid rgba(125,238,255,.55);background:linear-gradient(145deg,#173b5b,#071321);display:grid;place-items:center;color:#c9f8ff;font-size:10px;font-weight:800}.sidebar-account-name{min-width:0;color:#eaf8ff;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sidebar-account-email{margin-top:3px;color:#789aac;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(min-width:761px){.layout{align-items:stretch}.layout>aside:first-child{display:flex;flex-direction:column;min-height:100%}.layout>aside:first-child .recent-list{flex:1;max-height:none}.layout>section{min-width:0}}
 @media(max-width:500px){.account-toggle{padding:7px 9px;font-size:10px}.account-card{padding:22px 16px}}
+.sidebar-account{width:100%;min-width:0;overflow:hidden}
+.sidebar-account>span:last-child{display:block;flex:1;min-width:0;overflow:hidden}
+.sidebar-account-name,.sidebar-account-email{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <script>
 (()=>{
