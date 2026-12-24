@@ -345,10 +345,64 @@ async function open(){modal.hidden=false;if(session()){await loadUser();return}t
   new MutationObserver(scan).observe(document.body,{subtree:true,childList:true});setInterval(scan,2500);scan();
 })();
 </script><script>
-(()=>{if(window.__jarvisGoogleFallback)return;window.__jarvisGoogleFallback=true;
-const API='https://jarvis-ai.pityergopotyka.workers.dev',KEY='jarvisSessionToken';let client=null;
-const status=()=>document.getElementById('accountStatus');
-const ready=(async()=>{const cfg=await (await fetch(API+'/api/auth/config')).json();if(!cfg.googleClientId)throw new Error('A Google-belépés még nincs aktiválva.');if(!window.google)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('A Google-belépés nem tölthető be.'));document.head.append(s)});client=google.accounts.oauth2.initTokenClient({client_id:cfg.googleClientId,scope:'openid email profile',callback:async x=>{if(x.error){if(status())status().textContent='A Google-belépés megszakadt.';return}if(status())status().textContent='Bejelentkezés ellenőrzése...';try{const r=await fetch(API+'/api/auth/google/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:x.access_token})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Sikertelen bejelentkezés');localStorage.setItem(KEY,d.session);location.reload()}catch(e){if(status())status().textContent=e.message}}});return client})();
-document.addEventListener('click',e=>{const b=e.target.closest?.('#googleManual');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(status())status().textContent='Google-belépés megnyitása...';ready.then(c=>c.requestAccessToken({prompt:'select_account'})).catch(err=>{if(status())status().textContent=err.message})},true);
+(()=>{
+  if(window.__jarvisGoogleIdFallback)return;
+  window.__jarvisGoogleIdFallback=true;
+  const API='https://jarvis-ai.pityergopotyka.workers.dev';
+  const KEY='jarvisSessionToken';
+  const status=()=>document.getElementById('accountStatus');
+  const ready=(async()=>{
+    try{
+      const cfg=await (await fetch(API+'/api/auth/config')).json();
+      if(!cfg.googleClientId)throw new Error('A Google-belépés még nincs aktiválva.');
+      if(!window.google)await new Promise((ok,no)=>{
+        const s=document.createElement('script');
+        s.src='https://accounts.google.com/gsi/client';
+        s.onload=ok;
+        s.onerror=()=>no(new Error('A Google-belépés nem tölthető be.'));
+        document.head.append(s);
+      });
+      google.accounts.id.initialize({
+        client_id:cfg.googleClientId,
+        callback:async response=>{
+          if(!response?.credential){
+            if(status())status().textContent='A Google-belépés nem adott vissza azonosítót.';
+            return;
+          }
+          if(status())status().textContent='Bejelentkezés ellenőrzése...';
+          try{
+            const r=await fetch(API+'/api/auth/google',{
+              method:'POST',
+              headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({credential:response.credential})
+            });
+            const data=await r.json();
+            if(!r.ok)throw new Error(data.error||'Sikertelen bejelentkezés');
+            localStorage.setItem(KEY,data.session);
+            window.jarvisRefreshSidebar?.(data.user);
+            location.reload();
+          }catch(error){
+            if(status())status().textContent=error.message;
+          }
+        },
+        auto_select:false,
+        cancel_on_tap_outside:false
+      });
+    }catch(error){throw error}
+  })();
+  document.addEventListener('click',e=>{
+    const button=e.target.closest?.('#googleManual');
+    if(!button)return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if(status())status().textContent='Google-belépés megnyitása...';
+    ready.then(()=>{
+      google.accounts.id.prompt(notification=>{
+        if(notification.isNotDisplayed?.()||notification.isSkippedMoment?.()){
+          if(status())status().textContent='A Google-ablakot a böngésző blokkolta. Engedélyezd a felugró ablakokat, majd próbáld újra.';
+        }
+      });
+    }).catch(error=>{if(status())status().textContent=error.message});
+  },true);
 })();
 </script></body></html>
