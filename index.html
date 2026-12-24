@@ -153,6 +153,8 @@ body{background:#020611;letter-spacing:.01em}body:before{background:radial-gradi
 }
 /* File attachment controls */
 .attach-button{display:none}
+[hidden]{display:none!important}
+.attach-button[title="Szöveges fájl csatolása"],.pdf-button,#pdfAttach{display:none!important}
 @media(max-width:760px){
   .entry{position:relative;padding-left:48px}
   .attach-button{position:absolute;display:grid;place-items:center;left:8px;top:11px;width:32px;height:32px;padding:0;border-radius:10px;font-size:17px;color:#bdf7ff;background:rgba(21,80,111,.58)}
@@ -221,5 +223,75 @@ $('stop').addEventListener('click',()=>{recognition?.stop();synth?.cancel();curr
 $('micStatus').textContent=SpeechRecognition?'ELÉRHETŐ':'NEM TÁMOGATOTT';
 $('mic').disabled=!SpeechRecognition;if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang=$('lang').value;recognition.interimResults=false;recognition.continuous=false;recognition.onstart=()=>{primeSpeech();listening=true;$('orb').classList.add('listening');setStatus('FIGYELEK...');$('heard').textContent='Beszéljen most...'};recognition.onresult=e=>{const t=e.results?.[0]?.[0]?.transcript;if(t){$('heard').textContent='Felismert szöveg: '+t;send(t)}};recognition.onerror=e=>{$('heard').textContent='Mikrofonhiba: '+e.error;setStatus('MIKROFON HIBA')};recognition.onend=()=>{listening=false;$('orb').classList.remove('listening');setStatus('RENDSZER KÉSZ')};$('mic').addEventListener('click',()=>{primeSpeech();if(listening)return;recognition.lang=$('lang').value;try{recognition.start()}catch(e){$('heard').textContent='Nem sikerült elindítani: '+e.message}})}
 })();
+</script>
+<style>
+.account-toggle{display:none!important}
+.account-modal{position:fixed;z-index:10000;inset:0;display:grid;place-items:center;padding:18px;background:rgba(1,6,14,.82);backdrop-filter:blur(14px)}
+.account-modal[hidden]{display:none}.account-card{width:min(430px,100%);padding:26px;border:1px solid rgba(125,238,255,.35);border-radius:22px;background:linear-gradient(145deg,#102d4b,#071321);box-shadow:0 25px 100px #000b;text-align:center}.account-card h3{margin:0 0 8px;font-size:21px}.account-card p{color:#9bb8c9;font-size:13px;line-height:1.55}.account-avatar{width:58px;height:58px;margin:0 auto 13px;border-radius:50%;object-fit:cover;border:1px solid var(--cyan)}.account-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:18px}.account-status{min-height:20px;color:#ffb5c2;font-size:12px;margin-top:10px}
+.discord-login{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:10px;padding:10px 17px;border-radius:999px;border:1px solid rgba(125,238,255,.45);background:linear-gradient(135deg,#5865f2,#2877d7);color:#fff;font:inherit;font-weight:700;cursor:pointer}.discord-login-icon{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#5865f2;font-size:13px}
+.google-login-fallback{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:10px;padding:10px 17px;border-radius:999px;border:1px solid rgba(125,238,255,.45);background:#fff;color:#202124;font:inherit;font-weight:700;cursor:pointer}
+.profile-edit{display:grid;gap:10px;margin-top:16px;text-align:left}.profile-edit label{color:#9bb8c9;font-size:12px}.profile-edit input{width:100%;margin-top:5px}.profile-edit-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.sidebar-tools{display:grid;gap:7px;margin:0 0 16px}.sidebar-tools button{width:100%;text-align:left;background:rgba(12,39,64,.55);border-color:rgba(125,238,255,.18);font-size:12px}.sidebar-tools button:hover{background:rgba(25,109,145,.55)}
+.sidebar-account{display:flex;align-items:center;gap:10px;margin-top:18px;padding:12px 8px;border-top:1px solid rgba(126,211,255,.13);cursor:pointer}.sidebar-account-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;border:1px solid rgba(125,238,255,.55);background:linear-gradient(145deg,#173b5b,#071321);display:grid;place-items:center;color:#c9f8ff;font-size:10px;font-weight:800}.sidebar-account-name{min-width:0;color:#eaf8ff;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sidebar-account-email{margin-top:3px;color:#789aac;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:761px){.layout{align-items:stretch}.layout>aside:first-child{display:flex;flex-direction:column;min-height:100%}.layout>aside:first-child .recent-list{flex:1;max-height:none}.layout>section{min-width:0}}
+@media(max-width:500px){.account-toggle{padding:7px 9px;font-size:10px}.account-card{padding:22px 16px}}
+</style>
+<script>
+(()=>{
+  const AI='https://jarvis-ai.pityergopotyka.workers.dev';
+  const tokenKey='jarvisSessionToken';
+  const button=document.createElement('button');button.className='account-toggle';button.textContent='Fiók';button.setAttribute('aria-label','Fiók megnyitása');document.querySelector('.top')?.append(button);
+  const modal=document.createElement('div');modal.className='account-modal';modal.hidden=true;modal.innerHTML='<div class="account-card"><div id="accountBody"><h3>JARVIS-fiók</h3><p>A beszélgetések biztonságos mentéséhez jelentkezz be Google- vagy Discord-fiókkal.</p><div id="googleButton"><button type="button" class="google-login-fallback">Belépés Google-fiókkal</button></div><button type="button" class="discord-login" id="discordButton"><span class="discord-login-icon">◉</span>Belépés Discorddal</button><div class="account-status" id="accountStatus"></div></div><div class="account-actions"><button type="button" id="accountClose">Bezárás</button></div></div>';document.body.append(modal);
+  const status=()=>document.getElementById('accountStatus');
+  const session=()=>localStorage.getItem(tokenKey);
+  function showEditor(user){const body=document.getElementById('accountBody');body.replaceChildren();const h=document.createElement('h3');h.textContent='Profil szerkesztése';const form=document.createElement('div');form.className='profile-edit';form.innerHTML='<label>Megjelenített név<input id="profileName" maxlength="60" value=""></label><label>Profilkép webcíme<input id="profileAvatar" type="url" placeholder="https://..." value=""></label><div class="profile-edit-actions"><button type="button" id="profileSave" class="primary">Mentés</button><button type="button" id="profileCancel">Mégse</button></div>';body.append(h,form);document.getElementById('profileName').value=user.display_name||'';document.getElementById('profileAvatar').value=user.avatar_url||'';document.getElementById('profileCancel').onclick=()=>showUser(user);document.getElementById('profileSave').onclick=async()=>{const save=document.getElementById('profileSave');save.disabled=true;status().textContent='Profil mentése...';try{const r=await fetch(AI+'/api/account',{method:'PATCH',headers:{Authorization:'Bearer '+session(),'Content-Type':'application/json'},body:JSON.stringify({display_name:document.getElementById('profileName').value,avatar_url:document.getElementById('profileAvatar').value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Sikertelen mentés');showUser(data.user);status().textContent='Profil frissítve.'}catch(error){status().textContent=error.message;save.disabled=false}}}
+  function showUser(user){const body=document.getElementById('accountBody');body.replaceChildren();if(user.avatar_url){const img=document.createElement('img');img.className='account-avatar';img.src=user.avatar_url;img.alt='Profilkép';body.append(img)}const h=document.createElement('h3');h.textContent=user.display_name||'JARVIS-felhasználó';const p=document.createElement('p');p.textContent=user.email;body.append(h,p);const actions=document.createElement('div');actions.className='account-actions';actions.innerHTML='<button type="button" id="profileEdit">Profil szerkesztése</button><button type="button" id="accountLogout">Kijelentkezés</button><button type="button" id="accountDelete">Fiók törlése</button>';body.append(actions);document.getElementById('profileEdit').onclick=()=>showEditor(user);document.getElementById('accountLogout').onclick=async()=>{await fetch(AI+'/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+session()}});localStorage.removeItem(tokenKey);location.reload()};document.getElementById('accountDelete').onclick=async()=>{if(!confirm('Biztosan törlöd a fiókot és a privát beszélgetéseket?'))return;await fetch(AI+'/api/account',{method:'DELETE',headers:{Authorization:'Bearer '+session()}});localStorage.removeItem(tokenKey);location.reload()}}
+  async function loadUser(){if(!session())return;try{const r=await fetch(AI+'/api/me',{headers:{Authorization:'Bearer '+session()}});if(r.ok)showUser((await r.json()).user);else localStorage.removeItem(tokenKey)}catch{} }
+  window.handleGoogleCredential=async credential=>{status().textContent='Bejelentkezés ellenőrzése...';try{const r=await fetch(AI+'/api/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Sikertelen bejelentkezés');localStorage.setItem(tokenKey,data.session);showUser(data.user)}catch(error){status().textContent=error.message}};
+  async function open(){modal.hidden=false;if(session()){await loadUser();return}try{const config=await (await fetch(AI+'/api/auth/config')).json();if(config.googleClientId){if(!window.google){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=resolve;s.onerror=reject;document.head.append(s)})}google.accounts.id.initialize({client_id:config.googleClientId,callback:r=>window.handleGoogleCredential(r.credential)});const googleButton=document.getElementById('googleButton');googleButton.innerHTML='<button type="button" class="google-login-fallback" id="googleManual">Belépés Google-fiókkal</button>';document.getElementById('googleManual').onclick=()=>{status().textContent='Google-belépés megnyitása...';google.accounts.id.prompt()}}else{document.getElementById('googleButton').textContent='A Google-belépés aktiválásra vár.'}if(!config.discordClientId)document.getElementById('discordButton').disabled=true}catch{status().textContent='A belépési lehetőségek most nem érhetők el.'}}
+  document.getElementById('discordButton').onclick=()=>{location.href=AI+'/api/auth/discord/start'};
+  button.onclick=open;document.getElementById('accountClose').onclick=()=>modal.hidden=true;
+  const sidebar=document.querySelector('.layout>aside:first-child');if(sidebar&&!sidebar.querySelector('.sidebar-tools')){const tools=document.createElement('div');tools.className='sidebar-tools';tools.innerHTML='<button type="button" id="sidebarNew">＋ Új beszélgetés</button><button type="button" id="sidebarWorkspace">▦ Munkaterület</button><button type="button" id="sidebarSaved">☆ Mentett elemek</button>';sidebar.prepend(tools);document.getElementById('sidebarNew').onclick=()=>{document.getElementById('newChat')?.click();document.body.classList.remove('menu-open')};document.getElementById('sidebarWorkspace').onclick=()=>status().textContent='A munkaterületek hamarosan elérhetők.';document.getElementById('sidebarSaved').onclick=()=>status().textContent='Még nincs mentett elem.';const account=document.createElement('button');account.type='button';account.className='sidebar-account';account.innerHTML='<span class="sidebar-account-avatar">JA</span><span><span class="sidebar-account-name">JARVIS-fiók</span><span class="sidebar-account-email">Bejelentkezés</span></span>';sidebar.append(account);account.onclick=open;fetch(AI+'/api/me',{headers:{Authorization:'Bearer '+(session()||'')}}).then(r=>r.ok?r.json():null).then(data=>{if(!data?.user)return;const user=data.user;const avatar=account.querySelector('.sidebar-account-avatar');if(user.avatar_url){avatar.textContent='';const img=document.createElement('img');img.src=user.avatar_url;img.alt='';img.className='sidebar-account-avatar';avatar.replaceWith(img)}else{const parts=(user.display_name||user.email||'JARVIS').trim().split(/\s+/).filter(Boolean);avatar.textContent=(parts.length>1?parts[0][0]+parts[1][0]:parts[0].slice(0,2)).toUpperCase()}account.querySelector('.sidebar-account-name').textContent=user.display_name||'JARVIS-fiók';account.querySelector('.sidebar-account-email').textContent=user.email||''}).catch(()=>{})}
+  const params=new URLSearchParams(location.search);const discordSession=params.get('discord_session');if(discordSession){localStorage.setItem(tokenKey,discordSession);history.replaceState({},'',location.pathname);}
+  if(params.get('discord_error'))status().textContent=params.get('discord_error');loadUser();
+})();
+</script>
+<script>
+(()=>{
+  const mount=()=>{
+    const sidebar=document.querySelector('.layout>aside:first-child');
+    if(!sidebar||sidebar.querySelector('.sidebar-account'))return;
+    const tools=document.createElement('div');
+    tools.className='sidebar-tools';
+    tools.innerHTML='<button type="button" id="sidebarNewSafe">＋ Új beszélgetés</button><button type="button">▦ Munkaterület</button><button type="button">☆ Mentett elemek</button>';
+    sidebar.prepend(tools);
+    document.getElementById('sidebarNewSafe').onclick=()=>document.getElementById('newChat')?.click();
+    const initials=name=>{const parts=(name||'JARVIS').trim().split(/\s+/).filter(Boolean);return (parts.length>1?parts[0][0]+parts[1][0]:parts[0].slice(0,2)).toUpperCase()};
+    const account=document.createElement('button');
+    account.type='button';account.className='sidebar-account';
+    account.innerHTML='<span class="sidebar-account-avatar">JA</span><span><span class="sidebar-account-name">JARVIS-fiók</span><span class="sidebar-account-email">Bejelentkezés</span></span>';
+    account.onclick=()=>document.querySelector('.account-toggle')?.click();
+    sidebar.append(account);
+    const token=localStorage.getItem('jarvisSessionToken');
+    if(token)fetch('https://jarvis-ai.pityergopotyka.workers.dev/api/me',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(data=>{
+      if(!data?.user)return;
+      const user=data.user;
+      const avatar=account.querySelector('.sidebar-account-avatar');
+      if(user.avatar_url){const img=document.createElement('img');img.src=user.avatar_url;img.alt='';img.className='sidebar-account-avatar';avatar.replaceWith(img)}else avatar.textContent=initials(user.display_name||user.email);
+      account.querySelector('.sidebar-account-name').textContent=user.display_name||'JARVIS-fiók';
+      account.querySelector('.sidebar-account-email').textContent=user.email||'';
+    }).catch(()=>{});
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+})();
+</script>
+<script>
+(()=>{
+  const API='https://jarvis-ai.pityergopotyka.workers.dev';const TOKEN='jarvisSessionToken';const REMOTE='jarvisRemoteConversationId';let lastUser='',lastAssistant='';
+  const headers=()=>{const t=localStorage.getItem(TOKEN);return t?{Authorization:'Bearer '+t,'Content-Type':'application/json'}:null};
+  async function ensure(title){let id=localStorage.getItem(REMOTE);if(id)return id;const h=headers();if(!h)return null;try{const r=await fetch(API+'/api/chats',{method:'POST',headers:h,body:JSON.stringify({title:title.slice(0,80)})});if(!r.ok)return null;id=(await r.json()).id;localStorage.setItem(REMOTE,id);return id}catch{return null}}
+  async function save(role,content){const id=localStorage.getItem(REMOTE),h=headers();if(!id||!h)return;try{await fetch(API+'/api/chats/'+encodeURIComponent(id)+'/messages',{method:'POST',headers:h,body:JSON.stringify({role,content})})}catch{}}
+  function scan(){const box=document.getElementById('messages');if(!box||!localStorage.getItem(TOKEN))return;const user=box.querySelector('.msg.user:last-of-type')?.innerText?.replace(/^YOU\s*/,'').trim();if(user&&user!==lastUser){lastUser=user;ensure(user).then(id=>id&&save('user',user))}const answers=[...box.querySelectorAll('.msg:not(.user):not(.thinking)')];const answer=answers.at(-1)?.innerText?.replace(/^JARVIS\s*/,'').trim();if(answer&&answer!==lastAssistant){lastAssistant=answer;save('assistant',answer)}}
+  new MutationObserver(scan).observe(document.body,{subtree:true,childList:true});setInterval(scan,2500);scan();
+})();
 </script></body></html>
-
