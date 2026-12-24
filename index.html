@@ -113,6 +113,35 @@ body{background:#020611;letter-spacing:.01em}body:before{background:radial-gradi
   .more-link{display:block;width:100%;margin:7px 0;padding:12px;text-align:left;border:1px solid rgba(126,211,255,.14);border-radius:11px;background:rgba(17,48,72,.72);color:#eaf8ff;font-size:13px}
   .more-link:active{background:rgba(34,116,158,.75)}
 }
+/* Layout polish */
+.console{overflow:hidden}.console>h2{display:flex;align-items:center;gap:9px}.console>h2:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+.messages{scroll-behavior:smooth}.msg{transition:transform .18s,background .18s}.msg:hover{transform:translateY(-1px)}
+@media(max-width:760px){
+  body{background:#020611}
+  body:before{background:radial-gradient(ellipse at 50% -18%,#15395e 0%,#07172c 36%,#020611 73%)}
+  .wrap{padding:0 8px 8px}
+  .top{height:62px;padding:0 48px;border-bottom-color:rgba(137,211,255,.14)}
+  .brand{justify-content:center;gap:8px;font-size:14px;letter-spacing:2.5px;white-space:nowrap}
+  .brand-logo{width:30px;height:30px;flex-basis:30px}
+  .status{position:absolute;right:50%;top:47px;transform:translateX(50%);padding:3px 8px;font-size:7px;letter-spacing:1px;background:rgba(25,92,76,.22)}
+  .layout{margin-top:8px;min-height:calc(100dvh - 70px)}
+  .layout>section,.layout>section>.console{min-height:calc(100dvh - 70px);height:calc(100dvh - 70px)}
+  .layout>section>.console{padding:12px 9px 9px;border-radius:20px;border-color:rgba(137,211,255,.2);background:linear-gradient(180deg,rgba(10,28,49,.9),rgba(3,12,25,.94));box-shadow:0 18px 55px rgba(0,0,0,.3)}
+  .console>h2{height:25px;margin-bottom:4px;padding:0 3px;border:0;font-size:9px;letter-spacing:2.2px}
+  .messages{gap:9px;padding:8px 2px 12px}
+  .msg{max-width:90%;padding:11px 12px;border-radius:16px;font-size:13px;line-height:1.5;box-shadow:0 7px 20px rgba(0,0,0,.16)}
+  .msg.user{border-bottom-right-radius:5px}.msg:not(.user){border-bottom-left-radius:5px}
+  .entry{margin-top:5px;padding:6px;border:1px solid rgba(126,211,255,.15);border-radius:16px;background:rgba(2,10,22,.58);gap:7px}
+  .entry input{height:42px;padding:10px 11px;border:0;background:transparent;font-size:13px}
+  .entry input:focus{box-shadow:none}
+  .entry button{height:42px;padding:0 14px;border-radius:12px}
+  .foot{display:none}
+  .more-drawer{padding-top:74px}
+  .more-section{box-shadow:0 10px 30px rgba(0,0,0,.18)}
+}
+@media(min-width:761px){
+  .console{min-height:390px}.messages{min-height:285px}
+}
 </style>
 </head>
 <body>
