@@ -246,7 +246,7 @@ $('mic').disabled=!SpeechRecognition;if(SpeechRecognition){recognition=new Speec
   const session=()=>localStorage.getItem(tokenKey);
   let googleTokenClient=null;
   function showEditor(user){const body=document.getElementById('accountBody');body.replaceChildren();const h=document.createElement('h3');h.textContent='Profil szerkesztése';const form=document.createElement('div');form.className='profile-edit';form.innerHTML='<label>Megjelenített név<input id="profileName" maxlength="60" value=""></label><label>Profilkép webcíme<input id="profileAvatar" type="url" placeholder="https://..." value=""></label><div class="profile-edit-actions"><button type="button" id="profileSave" class="primary">Mentés</button><button type="button" id="profileCancel">Mégse</button></div>';body.append(h,form);document.getElementById('profileName').value=user.display_name||'';document.getElementById('profileAvatar').value=user.avatar_url||'';document.getElementById('profileCancel').onclick=()=>showUser(user);document.getElementById('profileSave').onclick=async()=>{const save=document.getElementById('profileSave');save.disabled=true;status().textContent='Profil mentése...';try{const r=await fetch(AI+'/api/account',{method:'PATCH',headers:{Authorization:'Bearer '+session(),'Content-Type':'application/json'},body:JSON.stringify({display_name:document.getElementById('profileName').value,avatar_url:document.getElementById('profileAvatar').value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Sikertelen mentés');showUser(data.user);status().textContent='Profil frissítve.'}catch(error){status().textContent=error.message;save.disabled=false}}}
-  function updateSidebarUser(user){const account=document.querySelector('.sidebar-account');if(!account)return;const name=(user.display_name||user.email||'JARVIS').trim();const parts=name.split(/\\s+/).filter(Boolean);const avatar=account.querySelector('.sidebar-account-avatar');if(user.avatar_url){const img=document.createElement('img');img.src=user.avatar_url;img.alt='';img.className='sidebar-account-avatar';avatar?.replaceWith(img)}else if(avatar){avatar.textContent=(parts.length>1?parts[0][0]+parts[1][0]:parts[0].slice(0,2)).toUpperCase()}const nameEl=account.querySelector('.sidebar-account-name');const emailEl=account.querySelector('.sidebar-account-email');if(nameEl)nameEl.textContent=user.display_name||'JARVIS-fiók';if(emailEl)emailEl.textContent=user.email||''}
+  function updateSidebarUser(user){const account=document.querySelector('.sidebar-account');if(!account){window.jarvisRefreshSidebar?.(user);return;}const name=(user.display_name||user.email||'JARVIS').trim();const parts=name.split(/\\s+/).filter(Boolean);const avatar=account.querySelector('.sidebar-account-avatar');if(user.avatar_url){const img=document.createElement('img');img.src=user.avatar_url;img.alt='';img.className='sidebar-account-avatar';avatar?.replaceWith(img)}else if(avatar){avatar.textContent=(parts.length>1?parts[0][0]+parts[1][0]:parts[0].slice(0,2)).toUpperCase()}const nameEl=account.querySelector('.sidebar-account-name');const emailEl=account.querySelector('.sidebar-account-email');if(nameEl)nameEl.textContent=user.display_name||'JARVIS-fiók';if(emailEl)emailEl.textContent=user.email||''}
   function showUser(user){updateSidebarUser(user);const body=document.getElementById('accountBody');body.replaceChildren();if(user.avatar_url){const img=document.createElement('img');img.className='account-avatar';img.src=user.avatar_url;img.alt='Profilkép';body.append(img)}const h=document.createElement('h3');h.textContent=user.display_name||'JARVIS-felhasználó';const p=document.createElement('p');p.textContent=user.email;body.append(h,p);const actions=document.createElement('div');actions.className='account-actions';actions.innerHTML='<button type="button" id="profileEdit">Profil szerkesztése</button><button type="button" id="accountLogout">Kijelentkezés</button><button type="button" id="accountDelete">Fiók törlése</button>';body.append(actions);document.getElementById('profileEdit').onclick=()=>showEditor(user);document.getElementById('accountLogout').onclick=async()=>{await fetch(AI+'/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+session()}});localStorage.removeItem(tokenKey);location.reload()};document.getElementById('accountDelete').onclick=async()=>{if(!confirm('Biztosan törlöd a fiókot és a privát beszélgetéseket?'))return;await fetch(AI+'/api/account',{method:'DELETE',headers:{Authorization:'Bearer '+session()}});localStorage.removeItem(tokenKey);location.reload()}}
   async function loadUser(){if(!session())return;try{const r=await fetch(AI+'/api/me',{headers:{Authorization:'Bearer '+session()}});if(r.ok)showUser((await r.json()).user);else localStorage.removeItem(tokenKey)}catch{} }
   window.handleGoogleCredential=async credential=>{status().textContent='Bejelentkezés ellenőrzése...';try{const r=await fetch(AI+'/api/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Sikertelen bejelentkezés');localStorage.setItem(tokenKey,data.session);showUser(data.user)}catch(error){status().textContent=error.message}};
@@ -262,31 +262,77 @@ async function open(){modal.hidden=false;if(session()){await loadUser();return}t
 </script>
 <script>
 (()=>{
-  const mount=()=>{
+  const API='https://jarvis-ai.pityergopotyka.workers.dev';
+  const KEY='jarvisSessionToken';
+
+  const initials=name=>{
+    const parts=(name||'JARVIS').trim().split(/\s+/).filter(Boolean);
+    return (parts.length>1?parts[0][0]+parts[1][0]:parts[0].slice(0,2)).toUpperCase();
+  };
+
+  const paint=(user)=>{
+    const account=document.querySelector('.sidebar-account');
+    if(!account||!user)return false;
+    const name=(user.display_name||user.email||'JARVIS').trim();
+    const oldAvatar=account.querySelector('.sidebar-account-avatar');
+    if(user.avatar_url){
+      if(!oldAvatar||oldAvatar.tagName!=='IMG'||oldAvatar.src!==user.avatar_url){
+        const img=document.createElement('img');
+        img.src=user.avatar_url;
+        img.alt='';
+        img.className='sidebar-account-avatar';
+        oldAvatar?.replaceWith(img);
+      }
+    }else{
+      const avatar=account.querySelector('.sidebar-account-avatar');
+      if(avatar&&avatar.tagName!=='IMG')avatar.textContent=initials(name);
+    }
+    const nameEl=account.querySelector('.sidebar-account-name');
+    const emailEl=account.querySelector('.sidebar-account-email');
+    if(nameEl)nameEl.textContent=user.display_name||'JARVIS-fiók';
+    if(emailEl)emailEl.textContent=user.email||'';
+    return true;
+  };
+
+  const refresh=async(user)=>{
+    if(user){paint(user);return}
+    const token=localStorage.getItem(KEY);
+    if(!token)return;
+    try{
+      const r=await fetch(API+'/api/me',{headers:{Authorization:'Bearer '+token}});
+      if(r.ok){
+        const data=await r.json();
+        if(data?.user)paint(data.user);
+      }
+    }catch{}
+  };
+
+  window.jarvisRefreshSidebar=refresh;
+
+  const ensureAccount=()=>{
     const sidebar=document.querySelector('.layout>aside:first-child');
     if(!sidebar||sidebar.querySelector('.sidebar-account'))return;
-    const tools=document.createElement('div');
-    tools.className='sidebar-tools';
-    tools.innerHTML='<button type="button" id="sidebarNewSafe">＋ Új beszélgetés</button><button type="button">▦ Munkaterület</button><button type="button">☆ Mentett elemek</button>';
-    sidebar.prepend(tools);
-    document.getElementById('sidebarNewSafe').onclick=()=>document.getElementById('newChat')?.click();
-    const initials=name=>{const parts=(name||'JARVIS').trim().split(/\s+/).filter(Boolean);return (parts.length>1?parts[0][0]+parts[1][0]:parts[0].slice(0,2)).toUpperCase()};
     const account=document.createElement('button');
-    account.type='button';account.className='sidebar-account';
+    account.type='button';
+    account.className='sidebar-account';
     account.innerHTML='<span class="sidebar-account-avatar">JA</span><span><span class="sidebar-account-name">JARVIS-fiók</span><span class="sidebar-account-email">Bejelentkezés</span></span>';
     account.onclick=()=>document.querySelector('.account-toggle')?.click();
     sidebar.append(account);
-    const token=localStorage.getItem('jarvisSessionToken');
-    if(token)fetch('https://jarvis-ai.pityergopotyka.workers.dev/api/me',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(data=>{
-      if(!data?.user)return;
-      const user=data.user;
-      const avatar=account.querySelector('.sidebar-account-avatar');
-      if(user.avatar_url){const img=document.createElement('img');img.src=user.avatar_url;img.alt='';img.className='sidebar-account-avatar';avatar.replaceWith(img)}else avatar.textContent=initials(user.display_name||user.email);
-      account.querySelector('.sidebar-account-name').textContent=user.display_name||'JARVIS-fiók';
-      account.querySelector('.sidebar-account-email').textContent=user.email||'';
-    }).catch(()=>{});
   };
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+
+  const run=()=>{
+    ensureAccount();
+    refresh();
+  };
+
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
+  window.addEventListener('storage',e=>{if(e.key===KEY)refresh()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  let tries=0;
+  const timer=setInterval(()=>{
+    run();
+    if(++tries>=30)clearInterval(timer);
+  },500);
 })();
 </script>
 <script>
