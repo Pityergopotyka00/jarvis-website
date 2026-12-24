@@ -245,7 +245,18 @@ $('mic').disabled=!SpeechRecognition;if(SpeechRecognition){recognition=new Speec
   const tokenKey='jarvisSessionToken';
   const button=document.createElement('button');button.className='account-toggle';button.textContent='Fiók';button.setAttribute('aria-label','Fiók megnyitása');document.querySelector('.top')?.append(button);
   const modal=document.createElement('div');modal.className='account-modal';modal.hidden=true;modal.innerHTML='<div class="account-card"><div id="accountBody"><h3>JARVIS-fiók</h3><p>A beszélgetések biztonságos mentéséhez jelentkezz be Google- vagy Discord-fiókkal.</p><div id="googleButton"><button type="button" class="google-login-fallback" id="googleManual"><svg class="google-login-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 11.1h-9.18v3.02h5.26c-.23 1.52-1.77 4.45-5.26 4.45-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.8 0 3.01.77 3.7 1.43l2.53-2.46C16.78 4.22 14.69 3.33 12.17 3.33 7.31 3.33 3.37 7.3 3.37 12.66s3.94 9.33 8.8 9.33c5.08 0 8.45-3.57 8.45-8.6 0-.58-.06-1.02-.14-1.47z"/><path fill="#34A853" d="M12.17 22c2.54 0 4.67-.84 6.23-2.29l-3.05-2.5c-.84.58-1.92.98-3.18.98-3.05 0-5.64-2.06-6.56-4.84l-3.15 2.43C4.01 19.56 7.76 22 12.17 22z"/><path fill="#FBBC05" d="M5.61 12.37c-.2-.58-.31-1.2-.31-1.84s.11-1.26.31-1.84L2.46 6.26A9.37 9.37 0 0 0 1.5 10.53c0 1.53.36 2.98.96 4.27l3.15-2.43z"/><path fill="#EA4335" d="M12.17 6.38c1.38 0 2.62.47 3.6 1.39l2.66-2.59C16.83 3.64 14.7 2.67 12.17 2.67c-4.41 0-8.16 2.44-10.06 6.02l3.15 2.43c.92-2.78 3.51-4.74 6.91-4.74z"/></svg>Belépés Google-fiókkal</button></div><button type="button" class="discord-login" id="discordButton"><span class="discord-login-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.3 4.37A19.8 19.8 0 0 0 15.1 2.8l-.25.5a18.2 18.2 0 0 0-5.7 0l-.25-.5a19.8 19.8 0 0 0-5.2 1.57C.42 8.2-.48 11.95.1 15.64a19.9 19.9 0 0 0 6.35 3.18l1.5-2.05a12.8 12.8 0 0 1-1.9-.91l.46-.35a14.2 14.2 0 0 0 11 0l.46.35c-.62.36-1.26.67-1.9.91l1.5 2.05a19.9 19.9 0 0 0 6.35-3.18c.68-4.34-.18-8.06-1.62-11.27ZM8.1 14.24c-1.1 0-2-1.01-2-2.25s.88-2.26 2-2.26 2 1.01 2 2.26-.9 2.25-2 2.25Zm7.8 0c-1.1 0-2-1.01-2-2.25s.88-2.26 2-2.26 2 1.01 2 2.26-.9 2.25-2 2.25Z"/></svg></span>Belépés Discorddal</button><div class="account-status" id="accountStatus"></div></div><div class="account-actions"><button type="button" id="accountClose">Bezárás</button></div></div>';document.body.append(modal);
-  const status=()=>document.getElementById('accountStatus');
+  const status=()=>{
+    let el=document.getElementById('accountStatus');
+    if(!el){
+      const card=document.querySelector('.account-card');
+      if(!card)return {textContent:''};
+      el=document.createElement('div');
+      el.className='account-status';
+      el.id='accountStatus';
+      card.append(el);
+    }
+    return el;
+  };
   const session=()=>localStorage.getItem(tokenKey);
   let googleTokenClient=null;
   function showEditor(user){
