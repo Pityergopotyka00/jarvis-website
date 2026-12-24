@@ -320,7 +320,7 @@ async function startGoogle(){modal.hidden=false;if(session()){await loadUser();r
 async function open(){modal.hidden=false;if(session()){await loadUser();return}try{await initGoogle()}catch(error){status().textContent=error.message}if(!document.getElementById('discordButton'))return}
    document.getElementById('discordButton').onclick=()=>{location.href=AI+'/api/auth/discord/start'};
   button.onclick=open;document.getElementById('googleManual').onclick=startGoogle;document.getElementById('accountClose').onclick=()=>modal.hidden=true;
-  const sidebar=document.querySelector('.layout>aside:first-child');if(sidebar&&!sidebar.querySelector('.sidebar-tools')){const tools=document.createElement('div');tools.className='sidebar-tools';tools.innerHTML='<button type="button" id="sidebarNew">＋ Új beszélgetés</button><button type="button" id="sidebarWorkspace">▦ Munkaterület</button><button type="button" id="sidebarSaved">☆ Mentett elemek</button>';sidebar.prepend(tools);document.getElementById('sidebarNew').onclick=()=>{document.getElementById('newChat')?.click();document.body.classList.remove('menu-open')};document.getElementById('sidebarWorkspace').onclick=()=>status().textContent='A munkaterületek hamarosan elérhetők.';document.getElementById('sidebarSaved').onclick=()=>status().textContent='Még nincs mentett elem.';const account=document.createElement('button');account.type='button';account.className='sidebar-account';account.innerHTML='<span class="sidebar-account-avatar">JA</span><span><span class="sidebar-account-name">JARVIS-fiók</span><span class="sidebar-account-email">Bejelentkezés</span></span>';sidebar.append(account);account.onclick=open;fetch(AI+'/api/me',{headers:{Authorization:'Bearer '+(session()||'')}}).then(r=>r.ok?r.json():null).then(data=>{if(!data?.user)return;const user=data.user;const avatar=account.querySelector('.sidebar-account-avatar');if(user.avatar_url){avatar.textContent='';const img=document.createElement('img');img.src=user.avatar_url;img.alt='';img.className='sidebar-account-avatar';avatar.replaceWith(img)}else{const parts=(user.display_name||user.email||'JARVIS').trim().split(/\s+/).filter(Boolean);avatar.textContent=(parts.length>1?parts[0][0]+parts[1][0]:parts[0].slice(0,2)).toUpperCase()}account.querySelector('.sidebar-account-name').textContent=user.display_name||'JARVIS-fiók';account.querySelector('.sidebar-account-email').textContent=user.email||''}).catch(()=>{})}
+  const sidebar=document.querySelector('.layout>aside:first-child');if(sidebar&&!sidebar.querySelector('.sidebar-tools')){const tools=document.createElement('div');tools.className='sidebar-tools';tools.innerHTML='<button type="button" id="sidebarNew">＋ Új beszélgetés</button><button type="button" id="sidebarWorkspace">▦ Munkaterület</button><button type="button" id="sidebarSaved">☆ Mentett elemek</button>';sidebar.prepend(tools);document.getElementById('sidebarNew').onclick=()=>{document.getElementById('newChat')?.click();document.body.classList.remove('menu-open')};document.getElementById('sidebarWorkspace').onclick=()=>window.jarvisOpenWorkspace?.();document.getElementById('sidebarSaved').onclick=()=>window.jarvisOpenSaved?.();const account=document.createElement('button');account.type='button';account.className='sidebar-account';account.innerHTML='<span class="sidebar-account-avatar">JA</span><span><span class="sidebar-account-name">JARVIS-fiók</span><span class="sidebar-account-email">Bejelentkezés</span></span>';sidebar.append(account);account.onclick=open;fetch(AI+'/api/me',{headers:{Authorization:'Bearer '+(session()||'')}}).then(r=>r.ok?r.json():null).then(data=>{if(!data?.user)return;const user=data.user;const avatar=account.querySelector('.sidebar-account-avatar');if(user.avatar_url){avatar.textContent='';const img=document.createElement('img');img.src=user.avatar_url;img.alt='';img.className='sidebar-account-avatar';avatar.replaceWith(img)}else{const parts=(user.display_name||user.email||'JARVIS').trim().split(/\s+/).filter(Boolean);avatar.textContent=(parts.length>1?parts[0][0]+parts[1][0]:parts[0].slice(0,2)).toUpperCase()}account.querySelector('.sidebar-account-name').textContent=user.display_name||'JARVIS-fiók';account.querySelector('.sidebar-account-email').textContent=user.email||''}).catch(()=>{})}
   const params=new URLSearchParams(location.search);const discordSession=params.get('discord_session');if(discordSession){localStorage.setItem(tokenKey,discordSession);history.replaceState({},'',location.pathname);}
   if(params.get('discord_error'))status().textContent=params.get('discord_error');loadUser();
 })();
@@ -470,5 +470,45 @@ async function open(){modal.hidden=false;if(session()){await loadUser();return}t
       if(status())status().textContent=error.message;
     }
   })();
+})();
+</script><style>
+.jarvis-feature-modal{position:fixed;z-index:10001;inset:0;display:grid;place-items:center;padding:18px;background:rgba(1,6,14,.82);backdrop-filter:blur(14px)}
+.jarvis-feature-card{width:min(520px,100%);max-height:min(700px,90vh);overflow:auto;padding:24px;border:1px solid rgba(125,238,255,.35);border-radius:22px;background:linear-gradient(145deg,#102d4b,#071321);box-shadow:0 25px 100px #000b}
+.jarvis-feature-card h3{margin:0 0 16px}.jarvis-feature-list{display:grid;gap:8px}.jarvis-feature-row{display:flex;align-items:center;gap:8px;padding:11px;border:1px solid rgba(125,238,255,.14);border-radius:10px;background:rgba(3,14,28,.5)}.jarvis-feature-row span{flex:1;min-width:0;white-space:pre-wrap;overflow:hidden;text-overflow:ellipsis}.jarvis-feature-row button{padding:7px 10px;font-size:11px}.jarvis-feature-empty{color:#9bb8c9;padding:14px 0}.jarvis-feature-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.jarvis-save-message{display:block;margin-top:8px;padding:5px 8px;font-size:10px;border-radius:7px;background:rgba(12,65,91,.55);color:#9fefff;opacity:.8}
+.jarvis-workspace-active{color:#73e8b3;font-size:12px;margin-bottom:12px}.jarvis-feature-card input{width:100%;margin-top:8px}
+</style>
+<script>
+(()=>{
+  const WS='jarvisWorkspaces',ACTIVE='jarvisActiveWorkspace',SAVED='jarvisSavedItems';
+  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}};
+  const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
+  const modal=document.createElement('div');modal.className='jarvis-feature-modal';modal.hidden=true;
+  modal.innerHTML='<div class="jarvis-feature-card"><div id="jarvisFeatureBody"></div><div class="jarvis-feature-actions"><button type="button" id="jarvisFeatureClose">Bezárás</button></div></div>';
+  document.body.append(modal);
+  const body=()=>document.getElementById('jarvisFeatureBody');
+  document.getElementById('jarvisFeatureClose').onclick=()=>modal.hidden=true;
+  const open=(title,render)=>{body().replaceChildren();const h=document.createElement('h3');h.textContent=title;body().append(h);render(body());modal.hidden=false};
+  const getWorkspaces=()=>{let list=read(WS,[]);if(!list.length){list=['Általános'];write(WS,list)}return list};
+  window.jarvisOpenWorkspace=()=>open('Munkaterületek',root=>{
+    const active=localStorage.getItem(ACTIVE)||getWorkspaces()[0];
+    const current=document.createElement('div');current.className='jarvis-workspace-active';current.textContent='Aktív: '+active;root.append(current);
+    const list=document.createElement('div');list.className='jarvis-feature-list';
+    getWorkspaces().forEach(name=>{const row=document.createElement('div');row.className='jarvis-feature-row';const label=document.createElement('span');label.textContent=name+(name===active?' ✓':'');const button=document.createElement('button');button.textContent='Megnyitás';button.onclick=()=>{localStorage.setItem(ACTIVE,name);window.jarvisOpenWorkspace()};row.append(label,button);list.append(row)});root.append(list);
+    const input=document.createElement('input');input.placeholder='Új munkaterület neve';const add=document.createElement('button');add.className='primary';add.textContent='Létrehozás';add.onclick=()=>{const name=input.value.trim();if(!name)return;const items=getWorkspaces();if(!items.includes(name))items.push(name);write(WS,items);localStorage.setItem(ACTIVE,name);window.jarvisOpenWorkspace()};root.append(input,add);
+  });
+  window.jarvisOpenSaved=()=>open('Mentett elemek',root=>{
+    const items=read(SAVED,[]);
+    if(!items.length){const empty=document.createElement('div');empty.className='jarvis-feature-empty';empty.textContent='Még nincs mentett válasz.';root.append(empty);return}
+    const list=document.createElement('div');list.className='jarvis-feature-list';
+    items.forEach((item,index)=>{const row=document.createElement('div');row.className='jarvis-feature-row';const text=document.createElement('span');text.textContent=item.text;const del=document.createElement('button');del.textContent='Törlés';del.onclick=()=>{const next=read(SAVED,[]);next.splice(index,1);write(SAVED,next);window.jarvisOpenSaved()};row.append(text,del);list.append(row)});root.append(list);
+  });
+  const saveMessage=el=>{
+    if(el.classList.contains('user')||el.classList.contains('thinking')||el.querySelector('.jarvis-save-message'))return;
+    const button=document.createElement('button');button.type='button';button.className='jarvis-save-message';button.textContent='☆ Mentés';
+    button.onclick=event=>{event.stopPropagation();const clone=el.cloneNode(true);clone.querySelector('.jarvis-save-message')?.remove();const text=clone.innerText.replace(/^JARVIS\s*/,'').trim();if(!text)return;const items=read(SAVED,[]);if(!items.some(item=>item.text===text)){items.unshift({text,createdAt:Date.now()});write(SAVED,items.slice(0,50))}button.textContent='✓ Mentve';};
+    el.append(button);
+  };
+  const scan=()=>document.querySelectorAll('.msg:not(.user):not(.thinking)').forEach(saveMessage);
+  new MutationObserver(scan).observe(document.body,{subtree:true,childList:true});scan();
 })();
 </script></body></html>
