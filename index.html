@@ -346,12 +346,12 @@ async function open(){modal.hidden=false;if(session()){await loadUser();return}t
 })();
 </script><script>
 (()=>{
-  if(window.__jarvisGoogleIdFallback)return;
-  window.__jarvisGoogleIdFallback=true;
+  if(window.__jarvisGoogleRendered)return;
+  window.__jarvisGoogleRendered=true;
   const API='https://jarvis-ai.pityergopotyka.workers.dev';
   const KEY='jarvisSessionToken';
   const status=()=>document.getElementById('accountStatus');
-  const ready=(async()=>{
+  (async()=>{
     try{
       const cfg=await (await fetch(API+'/api/auth/config')).json();
       if(!cfg.googleClientId)throw new Error('A Google-belépés még nincs aktiválva.');
@@ -388,21 +388,22 @@ async function open(){modal.hidden=false;if(session()){await loadUser();return}t
         auto_select:false,
         cancel_on_tap_outside:false
       });
-    }catch(error){throw error}
+      const target=document.getElementById('googleButton');
+      if(target){
+        target.replaceChildren();
+        google.accounts.id.renderButton(target,{
+          type:'standard',
+          theme:'outline',
+          size:'large',
+          text:'signin_with',
+          shape:'pill',
+          width:260,
+          logo_alignment:'left'
+        });
+      }
+    }catch(error){
+      if(status())status().textContent=error.message;
+    }
   })();
-  document.addEventListener('click',e=>{
-    const button=e.target.closest?.('#googleManual');
-    if(!button)return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if(status())status().textContent='Google-belépés megnyitása...';
-    ready.then(()=>{
-      google.accounts.id.prompt(notification=>{
-        if(notification.isNotDisplayed?.()||notification.isSkippedMoment?.()){
-          if(status())status().textContent='A Google-ablakot a böngésző blokkolta. Engedélyezd a felugró ablakokat, majd próbáld újra.';
-        }
-      });
-    }).catch(error=>{if(status())status().textContent=error.message});
-  },true);
 })();
 </script></body></html>
