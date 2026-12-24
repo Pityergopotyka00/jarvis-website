@@ -142,6 +142,15 @@ body{background:#020611;letter-spacing:.01em}body:before{background:radial-gradi
 @media(min-width:761px){
   .console{min-height:390px}.messages{min-height:285px}
 }
+/* Mobile header alignment fix */
+@media(max-width:760px){
+  .top{height:86px;padding:11px 48px 0;align-items:flex-start}
+  .brand{width:100%;justify-content:center;align-items:center;margin:0 auto}
+  .brand-logo{width:34px;height:34px;flex-basis:34px}
+  .status{top:60px;right:50%;font-size:7px;line-height:1;padding:4px 10px;white-space:nowrap}
+  .layout{margin-top:8px;min-height:calc(100dvh - 94px)}
+  .layout>section,.layout>section>.console{min-height:calc(100dvh - 94px);height:calc(100dvh - 94px)}
+}
 </style>
 </head>
 <body>
